@@ -13,6 +13,7 @@ use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\StringValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\TimeValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\MoneyValue;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\MoneyValueType;
+use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\ValueWithoutGenericType\HeightInCm;
 use PixelFederation\DoctrineGenericTypesBundle\Value\AsciiStringValue;
 use PixelFederation\DoctrineGenericTypesBundle\Value\BooleanValue;
 use PixelFederation\DoctrineGenericTypesBundle\Value\DateIntervalValue;
@@ -34,11 +35,13 @@ return static function (ContainerConfigurator $container): void {
             TimeValue::class => TimeValueType::class,
             UuidValue::class => UuidValueType::class,
             MoneyValue::class => MoneyValueType::class,
+            HeightInCm::class => IntegerValueType::class,
         ],
         'directories' => [
             './tests/TestApplication/src/Value',
             './tests/TestApplication/src/OtherValue',
             './tests/TestApplication/src/CustomValue',
+            './tests/TestApplication/src/ValueWithoutGenericType',
         ],
     ]);
 };

@@ -18,6 +18,16 @@ services:
       <<: *php_build
       args:
         PHP_VERSION: 8.5
+        XDEBUG_VERSION: 3.5.3
+
+  generics-php8.6:
+    <<: *php_common
+    container_name: generics-php8.6
+    build:
+      <<: *php_build
+      args:
+        PHP_VERSION: 8.6
+        XDEBUG_VERSION: 3.6.0alpha1
 
   generics-php-min:
     extends:

@@ -5,6 +5,21 @@
 
 # PixelFederation DoctrineGenericTypesBundle
 
+Map a family of PHP value objects to a single Doctrine DBAL type, then use each concrete value class as
+the column type in your entities.
+
+## Requirements
+
+| Dependency | Supported versions |
+| --- | --- |
+| PHP | `^8.5` |
+| Doctrine DBAL | `^4.6` |
+| DoctrineBundle | `^3.4` |
+| Symfony | `^7.4` or `^8.2` |
+
+Upgrading from 2.x? See the [3.0.0 upgrade guide](CHANGELOG.md#upgrade-guide) for dependency changes and
+the migration from the global DBAL type registry to connection-specific type providers.
+
 ## Installation
 
 Install via Composer:
@@ -94,6 +109,51 @@ application; the complete list is below.
 
 String-based generic types require an explicit column length because Doctrine ORM only provides the default
 length for its built-in `string` type.
+
+### How Doctrine resolves a type
+
+During container compilation, the bundle creates a private Symfony service for each discovered value class.
+It tags the service with `doctrine.dbal.type` and uses the fully qualified value class name as the type name.
+DoctrineBundle makes the type available on every connection. Two values such as `FirstName` and `LastName` get
+separate instances even when both use `StringValueType`.
+
+An explicit `doctrine.dbal.types` mapping or a `doctrine.dbal.type` service with the same type name takes
+precedence over discovery. Set the tag's `connection` attribute to override the type only on that connection.
+Other connections keep the discovered type. Use Doctrine ORM 3.8 or later for connection-specific overrides.
+
+To look up a type programmatically, use the DBAL connection that will read or write the value.
+
+```php
+use App\Value\FirstName;
+use Doctrine\DBAL\Connection;
+
+/** @var Connection $connection */
+$type = $connection->getConfiguration()->getTypeProvider()->get(FirstName::class);
+```
+
+### Inspect registered types
+
+To check that Doctrine maps `App\Value\FirstName` to `StringValueType`, list the generic types available
+on the default Doctrine connection.
+
+```bash
+php bin/console pxfd:doctrine_generic_types:list
+```
+
+Add `--all` to include built-in and custom DBAL types. The command highlights value classes mapped to
+types that do not implement `GenericType`.
+
+```bash
+php bin/console pxfd:doctrine_generic_types:list --all
+```
+
+Use `--connection` to inspect any configured Doctrine connection. An unknown name returns exit code 2
+and lists the available connections.
+
+```bash
+php bin/console pxfd:doctrine_generic_types:list --connection=analytics
+php bin/console pxfd:doctrine_generic_types:list --connection=archive --all
+```
 
 ## Built-in value types
 

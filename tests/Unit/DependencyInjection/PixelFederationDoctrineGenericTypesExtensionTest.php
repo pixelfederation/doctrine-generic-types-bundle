@@ -13,14 +13,17 @@ use PixelFederation\DoctrineGenericTypesBundle\Bridge\RamseyUuid\Doctrine\Type\U
 use PixelFederation\DoctrineGenericTypesBundle\Bridge\RamseyUuid\Value\UuidValue;
 use PixelFederation\DoctrineGenericTypesBundle\DependencyInjection\Configuration;
 use PixelFederation\DoctrineGenericTypesBundle\DependencyInjection\PixelFederationDoctrineGenericTypesExtension;
+use PixelFederation\DoctrineGenericTypesBundle\DependencyInjection\RegisterGenericTypesPass;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\BooleanValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\FloatValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\GenericType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\IntegerValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\StringValueType;
+use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeCreator;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeFactoryProvider;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\MoneyValue;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\Price;
+use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\AgeType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\MoneyValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\OtherValue\Age;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Value\Amount;
@@ -48,7 +51,7 @@ final class PixelFederationDoctrineGenericTypesExtensionTest extends AbstractExt
      * @return array<string, array{
      *     genericTypes: array<string, string>,
      *     directories: array<string>,
-     *     mapping: array<class-string<Value>, class-string<Type&GenericType>>
+     *     mapping: array<class-string<Value>, class-string<Type&GenericType>>,
      * }>
      */
     public static function mappingDataProvider(): array
@@ -154,9 +157,40 @@ final class PixelFederationDoctrineGenericTypesExtensionTest extends AbstractExt
     {
         $this->load();
 
-        $this->assertContainerBuilderHasParameter(
-            'pixel_federation.doctrine_generic_types.generic_types_mapping',
-            [],
+        self::assertSame([], $this->container->findTaggedServiceIds(RegisterGenericTypesPass::TAG));
+    }
+
+    public function testDiscoveredTypeHasOneUnrestrictedTag(): void
+    {
+        $this->load([
+            'generic_types' => [IntegerValue::class => IntegerValueType::class],
+            'directories' => ['./tests/TestApplication/src/OtherValue'],
+        ]);
+        $this->container->setParameter('doctrine.connections', ['default' => 'app.db', 'other' => 'app.other']);
+        $this->container->setParameter('doctrine.dbal.connection_factory.types', []);
+
+        new RegisterGenericTypesPass()->process($this->container);
+
+        $services = $this->container->findTaggedServiceIds('doctrine.dbal.type');
+        self::assertCount(1, $services);
+        self::assertSame([['type_name' => Age::class]], array_values($services)[0]);
+    }
+
+    public function testExplicitTaggedTypeWinsOnAllConnections(): void
+    {
+        $this->load([
+            'generic_types' => [IntegerValue::class => IntegerValueType::class],
+            'directories' => ['./tests/TestApplication/src/OtherValue'],
+        ]);
+        $this->container->setParameter('doctrine.connections', ['default' => 'app.connection']);
+        $this->container->setParameter('doctrine.dbal.connection_factory.types', []);
+        $this->container->register(Age::class, AgeType::class)->addTag('doctrine.dbal.type');
+
+        new RegisterGenericTypesPass()->process($this->container);
+
+        self::assertSame(
+            [Age::class => [[]]],
+            $this->container->findTaggedServiceIds('doctrine.dbal.type'),
         );
     }
 
@@ -233,11 +267,17 @@ final class PixelFederationDoctrineGenericTypesExtensionTest extends AbstractExt
             'directories' => $directories,
         ]);
 
-        $this->assertContainerBuilderHasParameter('pixel_federation.doctrine_generic_types.generic_types_mapping');
-        $param = $this->container->getParameter('pixel_federation.doctrine_generic_types.generic_types_mapping');
-        ksort($param);
+        $actual = [];
+        foreach ($this->container->findTaggedServiceIds(RegisterGenericTypesPass::TAG) as $id => $tags) {
+            $definition = $this->container->getDefinition($id);
+            $value = $tags[0]['type_name'];
+            $actual[$value] = $definition->getClass();
+            self::assertSame([$actual[$value], $value], $definition->getArguments());
+            self::assertEquals([new Reference(GenericTypeCreator::class), 'create'], $definition->getFactory());
+        }
+        ksort($actual);
         ksort($mapping);
-        self::assertSame($mapping, $param);
+        self::assertSame($mapping, $actual);
     }
 
     /**

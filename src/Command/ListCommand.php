@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace PixelFederation\DoctrineGenericTypesBundle\Command;
 
-use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\TypeProvider;
 use Doctrine\Persistence\ManagerRegistry;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\GenericType;
 use PixelFederation\DoctrineGenericTypesBundle\Value\Value;
@@ -35,14 +36,24 @@ final class ListCommand extends Command
             name: 'all',
         )]
         bool $all = false,
+        #[Option(description: 'Name of the Doctrine connection to inspect')]
+        ?string $connection = null,
     ): int {
-        $this->initializeDoctrineTypes();
+        $connections = $this->registry->getConnectionNames();
+        if ($connection !== null && !isset($connections[$connection])) {
+            $symfonyStyle->error(sprintf(
+                'Unknown Doctrine connection "%s". Available connections: %s.',
+                $connection,
+                implode(', ', array_keys($connections)),
+            ));
+
+            return Command::INVALID;
+        }
 
         $table = $symfonyStyle->createTable();
         $table->setHeaders(['Value', 'Is Value', 'Type', 'Is Generic Type']);
-        $typesMap = Type::getTypesMap();
-        foreach ($typesMap as $name => $type) {
-            $this->addTableRow($name, $type, $all, $table);
+        foreach ($this->getTypeProvider($connection) as $name => $type) {
+            $this->addTableRow($name, $type::class, $all, $table);
         }
         $table->render();
 
@@ -83,8 +94,11 @@ final class ListCommand extends Command
         ];
     }
 
-    private function initializeDoctrineTypes(): void
+    private function getTypeProvider(?string $name): TypeProvider
     {
-        $this->registry->getConnection();
+        $connection = $this->registry->getConnection($name);
+        assert($connection instanceof Connection);
+
+        return $connection->getConfiguration()->getTypeProvider();
     }
 }

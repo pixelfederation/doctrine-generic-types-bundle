@@ -9,6 +9,7 @@ use Override;
 use PixelFederation\DoctrineGenericTypesBundle\Bridge\JmsSerializer\Doctrine\TypeRegistry\JmsSerializerGenericTypeFactory;
 use PixelFederation\DoctrineGenericTypesBundle\Bridge\SymfonySerializer\Doctrine\TypeRegistry\SymfonySerializerGenericTypeFactory;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\GenericType;
+use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeCreator;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeFactoryProvider;
 use PixelFederation\DoctrineGenericTypesBundle\Value\Value;
 use ReflectionClass;
@@ -42,7 +43,14 @@ final class PixelFederationDoctrineGenericTypesExtension extends ConfigurableExt
         $serializerBridges = $this->getSerializerBridges($mergedConfig['serializer_bridges']);
 
         $mapping = $this->createDoctrineTypesMapping($genericTypes, $directories);
-        $container->setParameter('pixel_federation.doctrine_generic_types.generic_types_mapping', $mapping);
+        foreach ($mapping as $value => $type) {
+            $container
+                ->register('pixel_federation.doctrine_generic_types.type.' . $value, $type)
+                ->setFactory([new Reference(GenericTypeCreator::class), 'create'])
+                ->setArguments([$type, $value])
+                ->addTag(RegisterGenericTypesPass::TAG, ['type_name' => $value]);
+        }
+
         $this->registerSerializerBridges($container, $serializerBridges);
     }
 

@@ -12,4 +12,5 @@
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
 /tests/TestApplication/config/reference.php
+/tests/TestApplication/config/schema.json
 /phpstan.neon
