@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Breaking changes
 
+- Classes configured in `generic_types` must extend `Doctrine\DBAL\Types\Type` and implement `GenericType`.
 - Raised the minimum Doctrine DBAL version from 4.4 to 4.6 and DoctrineBundle from 3.3 to 3.4.
   Symfony 8 applications now require 8.2 or later in the 8.x series. Symfony 7.4 remains supported.
 - Replaced registration in `Bundle::boot()` with private Symfony services tagged `doctrine.dbal.type`.

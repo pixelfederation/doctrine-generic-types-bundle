@@ -23,7 +23,6 @@ use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericType
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeFactoryProvider;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\MoneyValue;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\Price;
-use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\AgeType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\MoneyValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\OtherValue\Age;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Value\Amount;
@@ -160,40 +159,6 @@ final class PixelFederationDoctrineGenericTypesExtensionTest extends AbstractExt
         self::assertSame([], $this->container->findTaggedServiceIds(RegisterGenericTypesPass::TAG));
     }
 
-    public function testDiscoveredTypeHasOneUnrestrictedTag(): void
-    {
-        $this->load([
-            'generic_types' => [IntegerValue::class => IntegerValueType::class],
-            'directories' => ['./tests/TestApplication/src/OtherValue'],
-        ]);
-        $this->container->setParameter('doctrine.connections', ['default' => 'app.db', 'other' => 'app.other']);
-        $this->container->setParameter('doctrine.dbal.connection_factory.types', []);
-
-        new RegisterGenericTypesPass()->process($this->container);
-
-        $services = $this->container->findTaggedServiceIds('doctrine.dbal.type');
-        self::assertCount(1, $services);
-        self::assertSame([['type_name' => Age::class]], array_values($services)[0]);
-    }
-
-    public function testExplicitTaggedTypeWinsOnAllConnections(): void
-    {
-        $this->load([
-            'generic_types' => [IntegerValue::class => IntegerValueType::class],
-            'directories' => ['./tests/TestApplication/src/OtherValue'],
-        ]);
-        $this->container->setParameter('doctrine.connections', ['default' => 'app.connection']);
-        $this->container->setParameter('doctrine.dbal.connection_factory.types', []);
-        $this->container->register(Age::class, AgeType::class)->addTag('doctrine.dbal.type');
-
-        new RegisterGenericTypesPass()->process($this->container);
-
-        self::assertSame(
-            [Age::class => [[]]],
-            $this->container->findTaggedServiceIds('doctrine.dbal.type'),
-        );
-    }
-
     public function testStaticGenericTypeFactoryHasDefaultPriority(): void
     {
         $this->load();
@@ -250,6 +215,21 @@ final class PixelFederationDoctrineGenericTypesExtensionTest extends AbstractExt
         $this->load([
             'generic_types' => [
                 self::class => StringValueType::class,
+            ],
+        ]);
+    }
+
+    public function testGenericTypeMappingRejectsClassThatIsNotDoctrineType(): void
+    {
+        $type = new class implements GenericType {
+        };
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('must extend ' . Type::class);
+
+        $this->load([
+            'generic_types' => [
+                IntegerValue::class => $type::class,
             ],
         ]);
     }

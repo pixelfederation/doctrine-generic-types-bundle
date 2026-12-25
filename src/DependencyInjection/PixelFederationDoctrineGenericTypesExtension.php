@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PixelFederation\DoctrineGenericTypesBundle\DependencyInjection;
 
 use Composer\ClassMapGenerator\ClassMapGenerator;
+use Doctrine\DBAL\Types\Type;
 use Override;
 use PixelFederation\DoctrineGenericTypesBundle\Bridge\JmsSerializer\Doctrine\TypeRegistry\JmsSerializerGenericTypeFactory;
 use PixelFederation\DoctrineGenericTypesBundle\Bridge\SymfonySerializer\Doctrine\TypeRegistry\SymfonySerializerGenericTypeFactory;
@@ -22,7 +23,7 @@ use Symfony\Component\HttpKernel\DependencyInjection\ConfigurableExtension;
 
 /**
  * @psalm-type ValueClass = class-string<Value<mixed>>
- * @psalm-type GenericTypeClass = class-string<GenericType>
+ * @psalm-type GenericTypeClass = class-string<Type&GenericType>
  * @psalm-type GenericTypesMapping = array<ValueClass, GenericTypeClass>
  * @psalm-type Directories = array<string>
  * @psalm-type ValueClasses = array<ValueClass>
@@ -156,6 +157,10 @@ final class PixelFederationDoctrineGenericTypesExtension extends ConfigurableExt
             $this->assertCondition(
                 is_subclass_of($genericTypeClass, GenericType::class),
                 sprintf('Configured generic type "%s" must implement %s.', $genericTypeClass, GenericType::class),
+            );
+            $this->assertCondition(
+                is_subclass_of($genericTypeClass, Type::class),
+                sprintf('Configured generic type "%s" must extend %s.', $genericTypeClass, Type::class),
             );
 
             $genericTypes[$valueClass] = $genericTypeClass;

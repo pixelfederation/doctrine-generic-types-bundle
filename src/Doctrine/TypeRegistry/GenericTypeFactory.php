@@ -11,12 +11,12 @@ use PixelFederation\DoctrineGenericTypesBundle\Value\Value;
 interface GenericTypeFactory
 {
     /**
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      */
     public function supports(string $type): bool;
 
     /**
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      * @param class-string<Value<mixed>> $value
      */
     public function create(string $type, string $value): Type;

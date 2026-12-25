@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry;
 
+use Doctrine\DBAL\Types\Type;
 use LogicException;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\GenericType;
 
@@ -22,7 +23,7 @@ final readonly class GenericTypeFactoryProvider
     }
 
     /**
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      */
     public function provide(string $type): GenericTypeFactory
     {

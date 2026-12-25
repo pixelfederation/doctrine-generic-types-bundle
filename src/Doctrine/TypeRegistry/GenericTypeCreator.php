@@ -17,7 +17,7 @@ final readonly class GenericTypeCreator
 
     /**
      * @api Called by Symfony as the factory for discovered DBAL types.
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      * @param class-string<Value<mixed>> $value
      */
     public function create(string $type, string $value): Type

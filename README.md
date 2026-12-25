@@ -473,7 +473,7 @@ final readonly class SerializedValueTypeFactory implements GenericTypeFactory
     ) {
     }
 
-    /** @param class-string<GenericType> $type */
+    /** @param class-string<Type&GenericType> $type */
     #[Override]
     public function supports(string $type): bool
     {
@@ -481,7 +481,7 @@ final readonly class SerializedValueTypeFactory implements GenericTypeFactory
     }
 
     /**
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      * @param class-string<Value<mixed>> $value
      */
     #[Override]

@@ -21,7 +21,7 @@ final readonly class JmsSerializerGenericTypeFactory implements GenericTypeFacto
     ) {
     }
 
-    /** @param class-string<GenericType> $type */
+    /** @param class-string<Type&GenericType> $type */
     #[Override]
     public function supports(string $type): bool
     {
@@ -29,7 +29,7 @@ final readonly class JmsSerializerGenericTypeFactory implements GenericTypeFacto
     }
 
     /**
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      * @param class-string<Value<mixed>> $value
      */
     #[Override]
