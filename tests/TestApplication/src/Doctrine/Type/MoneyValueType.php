@@ -59,7 +59,7 @@ final class MoneyValueType extends JsonType implements StaticGenericType
         }
 
         try {
-            return json_encode(['value' => $value->value, 'currency' => $value->currency->name], JSON_THROW_ON_ERROR);
+            return json_encode(['value' => $value->value, 'currency' => $value->currency->value], JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             throw SerializationFailed::new($value, 'json', $e->getMessage(), $e);
         }

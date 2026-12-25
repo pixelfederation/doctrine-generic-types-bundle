@@ -2,6 +2,50 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.0.0]
+
+### Breaking changes
+
+- Classes configured in `generic_types` must extend `Doctrine\DBAL\Types\Type` and implement `GenericType`.
+- Raised the minimum Doctrine DBAL version from 4.4 to 4.6 and DoctrineBundle from 3.3 to 3.4.
+  Symfony 8 applications now require 8.2 or later in the 8.x series. Symfony 7.4 remains supported.
+- Replaced registration in `Bundle::boot()` with private Symfony services tagged `doctrine.dbal.type`.
+  Applications can no longer rely on discovering generic types through the global DBAL registry.
+- Removed `GenericTypesRegistrator`, `TypeRegistryProvider`, `DefaultTypeRegistryProvider`, their services,
+  and the `pixel_federation.doctrine_generic_types.generic_types_mapping` container parameter.
+
+### Added
+
+- `pxfd:doctrine_generic_types:list --connection=NAME` inspects a specific connection and supports `--all`.
+  Unknown names return exit code 2 and list the available connections.
+
+### Changed
+
+- Each discovered value class gets a type service on all connections. Explicit Doctrine mappings take precedence.
+  A connection-specific service overrides the discovered type only on the named connection.
+- `pxfd:doctrine_generic_types:list` reads the selected connection's type provider and uses the default
+  connection when no name is supplied.
+
+### Upgrade guide
+
+1. Update DBAL, DoctrineBundle, and Symfony as needed. Use Doctrine ORM 3.8 or later for connection-specific overrides.
+2. Keep existing `generic_types`, `directories`, serializer bridge configuration, and entity column mappings.
+   Custom `GenericTypeFactory` services keep their existing tag and priority.
+3. Replace static DBAL type lookups with `$connection->getConfiguration()->getTypeProvider()->get($name)`.
+   Replace custom registry mutations with `doctrine.dbal.types` configuration or a service tagged
+   `doctrine.dbal.type` with `type_name` set to the value class name.
+4. Rebuild the Symfony container so DoctrineBundle can collect the type services.
+
+### Development
+
+- Added a PHP 8.6 Docker service alongside PHP 8.5. Both use the same Dockerfile, which builds Xdebug from
+  source and installs `mbstring` when missing.
+- Expanded CI coverage to PHP 8.5 and 8.6 with Symfony 7.4 and 8.2. The lowest dependency versions are
+  tested on PHP 8.5 with Symfony 7.4.
+- Updated the minimum development versions to Doctrine ORM 3.8, PHPUnit 13.5, Psalm 7.51, and
+  PixelFederation Coding Standards 6.4.
+- Fixed the test application's money type to store currency codes such as `EUR` using the enum's backing value.
+
 ## [2.0.0]
 
 ### Requirements
@@ -107,4 +151,5 @@ All notable changes to this project are documented in this file.
 7. YAML application configuration remains possible when the application installs Symfony YAML, but PHP configuration
    is now the documented format and the bundle no longer installs Symfony YAML itself.
 
+[3.0.0]: https://github.com/pixelfederation/doctrine-generic-types-bundle/compare/2.0.0...3.0.0
 [2.0.0]: https://github.com/pixelfederation/doctrine-generic-types-bundle/compare/1.0.0...2.0.0

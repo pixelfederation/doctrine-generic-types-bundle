@@ -13,7 +13,7 @@ use PixelFederation\DoctrineGenericTypesBundle\Value\Value;
 final readonly class StaticGenericTypeFactory implements GenericTypeFactory
 {
     /**
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      */
     #[Override]
     public function supports(string $type): bool
@@ -22,7 +22,7 @@ final readonly class StaticGenericTypeFactory implements GenericTypeFactory
     }
 
     /**
-     * @param class-string<GenericType> $type
+     * @param class-string<Type&GenericType> $type
      * @param class-string<Value<mixed>> $value
      */
     #[Override]

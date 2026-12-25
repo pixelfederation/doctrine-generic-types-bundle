@@ -10,8 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PixelFederation\DoctrineGenericTypesBundle\DependencyInjection\Configuration;
 use PixelFederation\DoctrineGenericTypesBundle\DependencyInjection\PixelFederationDoctrineGenericTypesExtension;
-use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\DefaultTypeRegistryProvider;
-use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypesRegistrator;
+use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeCreator;
 use PixelFederation\DoctrineGenericTypesBundle\PixelFederationDoctrineGenericTypesBundle;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\Currency;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\Price;
@@ -34,8 +33,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
-#[CoversClass(GenericTypesRegistrator::class)]
-#[CoversClass(DefaultTypeRegistryProvider::class)]
+#[CoversClass(GenericTypeCreator::class)]
 #[CoversClass(Configuration::class)]
 #[CoversClass(PixelFederationDoctrineGenericTypesExtension::class)]
 #[CoversClass(PixelFederationDoctrineGenericTypesBundle::class)]
@@ -62,7 +60,7 @@ final class CrudTest extends KernelTestCase
         $successRate = new SuccessRate(99.99);
         $age = new Age(30);
         $heightInCm = new HeightInCm(180);
-        $price = new Price(99.99, Currency::EUR);
+        $price = new Price(99.99, Currency::Eur);
         $externalCode = new ExternalCode('external-123');
         $openingTime = new OpeningTime(new DateTimeImmutable('1970-01-01 09:30:00'));
         $retentionPeriod = new RetentionPeriod(new DateInterval('P1Y2M3D'));
@@ -107,7 +105,7 @@ final class CrudTest extends KernelTestCase
         self::assertEquals($retentionPeriod, $fooFromDb->retentionPeriod);
 
         $updatedCount = new Count(10);
-        $updatedPrice = new Price(10.5, Currency::USD);
+        $updatedPrice = new Price(10.5, Currency::Usd);
         $fooFromDb->count = $updatedCount;
         $fooFromDb->price = $updatedPrice;
         $entityManager->flush();

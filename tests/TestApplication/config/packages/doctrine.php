@@ -2,14 +2,23 @@
 
 declare(strict_types=1);
 
+use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\AgeType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\HeightInCmType;
+use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\OtherValue\Age;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\ValueWithoutGenericType\HeightInCm;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $container): void {
+    $container->services()->set(AgeType::class)
+        ->tag('doctrine.dbal.type', ['type_name' => Age::class, 'connection' => 'secondary']);
+
     $container->extension('doctrine', [
         'dbal' => [
-            'url' => 'sqlite:///%kernel.project_dir%/var/sqlite/app.db',
+            'connections' => [
+                'default' => ['url' => 'sqlite:///%kernel.project_dir%/var/sqlite/app.db'],
+                'secondary' => ['url' => 'sqlite:///:memory:'],
+                'archive' => ['url' => 'sqlite:///:memory:'],
+            ],
             'types' => [
                 HeightInCm::class => HeightInCmType::class,
             ],

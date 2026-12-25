@@ -13,9 +13,10 @@ use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\BooleanValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\FloatValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\IntegerValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\StringValueType;
-use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypesRegistrator;
+use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeCreator;
 use PixelFederation\DoctrineGenericTypesBundle\PixelFederationDoctrineGenericTypesBundle;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\CustomValue\Price;
+use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\AgeType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\HeightInCmType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Doctrine\Type\MoneyValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\OtherValue\Age;
@@ -30,13 +31,14 @@ use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Value\UserI
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\ValueWithoutGenericType\HeightInCm;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(ListCommand::class)]
 #[CoversClass(Configuration::class)]
 #[CoversClass(PixelFederationDoctrineGenericTypesExtension::class)]
-#[CoversClass(GenericTypesRegistrator::class)]
+#[CoversClass(GenericTypeCreator::class)]
 #[CoversClass(PixelFederationDoctrineGenericTypesBundle::class)]
 final class ListCommandTest extends KernelTestCase
 {
@@ -89,6 +91,38 @@ final class ListCommandTest extends KernelTestCase
                 $outputWithSimpleSpace,
             );
         }
+    }
+
+    public function testConnectionUsesItsOwnOverrides(): void
+    {
+        self::bootKernel();
+        $tester = $this->executeCommand(['--connection' => 'secondary']);
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString(FirstName::class, $tester->getDisplay());
+        self::assertStringNotContainsString(Age::class, $tester->getDisplay());
+
+        $all = $this->executeCommand(['--connection' => 'secondary', '--all' => true]);
+        $all->assertCommandIsSuccessful();
+        self::assertStringContainsString(AgeType::class, $all->getDisplay());
+    }
+
+    public function testAllListsGenericAndExplicitTypesOnArchive(): void
+    {
+        self::bootKernel();
+        $tester = $this->executeCommand(['--connection' => 'archive', '--all' => true]);
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString(FirstName::class, $tester->getDisplay());
+        self::assertStringContainsString(HeightInCmType::class, $tester->getDisplay());
+    }
+
+    public function testUnknownConnectionListsAvailableNames(): void
+    {
+        self::bootKernel();
+        $tester = $this->executeCommand(['--connection' => 'missing']);
+        self::assertSame(Command::INVALID, $tester->getStatusCode());
+        self::assertStringContainsString('Unknown Doctrine connection "missing"', $tester->getDisplay());
+        self::assertStringContainsString('secondary', $tester->getDisplay());
+        self::assertStringContainsString('archive', $tester->getDisplay());
     }
 
     public function testWithoutAll(): void

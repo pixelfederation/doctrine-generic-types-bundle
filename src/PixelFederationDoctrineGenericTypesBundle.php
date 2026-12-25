@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace PixelFederation\DoctrineGenericTypesBundle;
 
-use LogicException;
 use Override;
-use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypesRegistrator;
+use PixelFederation\DoctrineGenericTypesBundle\DependencyInjection\RegisterGenericTypesPass;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
 /**
@@ -18,24 +18,11 @@ use Symfony\Component\HttpKernel\Bundle\Bundle;
 final class PixelFederationDoctrineGenericTypesBundle extends Bundle
 {
     #[Override]
-    public function boot(): void
+    public function build(ContainerBuilder $container): void
     {
-        parent::boot();
+        parent::build($container);
 
-        if ($this->container === null) {
-            throw new LogicException('The bundle cannot be booted without a container.');
-        }
-
-        $genericTypesRegistrator = $this->container
-            ->get('pixel_federation.doctrine_generic_types.generic_types_registrator');
-        if (!$genericTypesRegistrator instanceof GenericTypesRegistrator) {
-            throw new LogicException(sprintf(
-                'Service "%s" must be an instance of %s.',
-                'pixel_federation.doctrine_generic_types.generic_types_registrator',
-                GenericTypesRegistrator::class,
-            ));
-        }
-
-        $genericTypesRegistrator->register();
+        // Run after autoconfiguration and before DoctrineBundle collects DBAL types at priority -10.
+        $container->addCompilerPass(new RegisterGenericTypesPass(), priority: -5);
     }
 }

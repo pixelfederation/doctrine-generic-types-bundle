@@ -6,6 +6,6 @@ namespace PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Custo
 
 enum Currency: string
 {
-    case EUR = 'EUR';
-    case USD = 'USD';
+    case Eur = 'EUR';
+    case Usd = 'USD';
 }

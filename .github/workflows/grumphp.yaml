@@ -15,8 +15,8 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        php-version: [ '8.5' ]
-        symfony-version: [ '7.4.*', '8.1.*' ]
+        php-version: [ '8.5', '8.6' ]
+        symfony-version: [ '7.4.*', '8.2.*' ]
         dependencies: [ 'highest' ]
         include:
           - php-version: '8.5'
@@ -88,8 +88,8 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        php-version: [ '8.5' ]
-        symfony-version: [ '7.4.*', '8.1.*' ]
+        php-version: [ '8.5', '8.6' ]
+        symfony-version: [ '7.4.*', '8.2.*' ]
         dependencies: [ 'highest' ]
         include:
           - php-version: '8.5'

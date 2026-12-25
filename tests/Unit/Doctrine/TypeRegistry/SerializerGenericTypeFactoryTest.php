@@ -13,6 +13,9 @@ use PixelFederation\DoctrineGenericTypesBundle\Bridge\JmsSerializer\Doctrine\Typ
 use PixelFederation\DoctrineGenericTypesBundle\Bridge\SymfonySerializer\Doctrine\Type\SymfonySerializerValueType;
 use PixelFederation\DoctrineGenericTypesBundle\Bridge\SymfonySerializer\Doctrine\TypeRegistry\SymfonySerializerGenericTypeFactory;
 use PixelFederation\DoctrineGenericTypesBundle\Doctrine\Type\StringValueType;
+use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeCreator;
+use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\GenericTypeFactoryProvider;
+use PixelFederation\DoctrineGenericTypesBundle\Doctrine\TypeRegistry\StaticGenericTypeFactory;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\TestApplication\Value\FirstName;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\Unit\Value\TestJmsSerializerValue;
 use PixelFederation\DoctrineGenericTypesBundle\Tests\Unit\Value\TestSymfonySerializerValue;
@@ -20,6 +23,7 @@ use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 
+#[CoversClass(GenericTypeCreator::class)]
 #[CoversClass(JmsSerializerGenericTypeFactory::class)]
 #[CoversClass(SymfonySerializerGenericTypeFactory::class)]
 final class SerializerGenericTypeFactoryTest extends TestCase
@@ -30,11 +34,12 @@ final class SerializerGenericTypeFactoryTest extends TestCase
             new Serializer([new ObjectNormalizer()], [new JsonEncoder()]),
         );
 
+        $creator = new GenericTypeCreator(new GenericTypeFactoryProvider([new StaticGenericTypeFactory(), $factory]));
         self::assertTrue($factory->supports(SymfonySerializerValueType::class));
         self::assertFalse($factory->supports(StringValueType::class));
         self::assertInstanceOf(
             SymfonySerializerValueType::class,
-            $factory->create(SymfonySerializerValueType::class, TestSymfonySerializerValue::class),
+            $creator->create(SymfonySerializerValueType::class, TestSymfonySerializerValue::class),
         );
     }
 
@@ -42,11 +47,12 @@ final class SerializerGenericTypeFactoryTest extends TestCase
     {
         $factory = new JmsSerializerGenericTypeFactory(SerializerBuilder::create()->build());
 
+        $creator = new GenericTypeCreator(new GenericTypeFactoryProvider([new StaticGenericTypeFactory(), $factory]));
         self::assertTrue($factory->supports(JmsSerializerValueType::class));
         self::assertFalse($factory->supports(StringValueType::class));
         self::assertInstanceOf(
             JmsSerializerValueType::class,
-            $factory->create(JmsSerializerValueType::class, TestJmsSerializerValue::class),
+            $creator->create(JmsSerializerValueType::class, TestJmsSerializerValue::class),
         );
     }
 
